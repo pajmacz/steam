@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block titulek %}Přidat hodnocení{% endblock %}
+
+{% block obsah %}
+<h1>Přidat hodnocení</h1>
+
+<form action="{{ url_for('rating') }}" method="post">
+    <p>
+        <label for="hra_id">Hra:</label>
+        <select id="hra_id" name="hra_id" required>
+            <option value="">Vyberte hru</option>
+            {% for hra in hry %}
+            <option value="{{ hra['id'] }}">{{ hra['nazev'] }}</option>
+            {% endfor %}
+        </select>
+    </p>
+    <p>
+        <label>Doporučení:</label>
+        <label><input type="radio" name="doporucuje" value="1" required> Doporučuji</label>
+        <label><input type="radio" name="doporucuje" value="0" required> Nedoporučuji</label>
+    </p>
+    <p>
+        <label for="pocet_hodin">Počet odehraných hodin:</label>
+        <input id="pocet_hodin" name="pocet_hodin" type="number" min="1" step="1">
+    </p>
+    <p>
+        <label>
+            <input type="checkbox" name="obsahuje_text" value="1">
+            Hodnocení obsahuje text
+        </label>
+    </p>
+    <button type="submit">Přidat hodnocení</button>
+</form>
+{% endblock %}

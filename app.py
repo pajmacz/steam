@@ -1,94 +1,131 @@
-"""Ukázkový informační systém „Školní knihovna“ – Flask + SQLite.
-
-Spuštění:
-    python init_db.py     (jen poprvé nebo po změně schema.sql / data.sql)
-    python app.py         → otevřít http://127.0.0.1:5000
-"""
+"""Informační systém o hrách a jejich hodnocení – Flask + SQLite."""
 import sqlite3
 from pathlib import Path
 
-from flask import Flask, abort, render_template
+from flask import Flask, abort, redirect, render_template, request, url_for
 
 app = Flask(__name__)
 DATABAZE = Path(__file__).parent / "databaze.db"
 
 
 def get_db():
-    """Otevře spojení s databází."""
     db = sqlite3.connect(DATABAZE)
-    db.row_factory = sqlite3.Row            # sloupce jménem: radek["nazev"]
-    db.execute("PRAGMA foreign_keys = ON")  # bez toho SQLite cizí klíče nehlídá
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys = ON")
     return db
 
 
-# ---------- Seznam: READ všech záznamů ----------
 @app.route("/")
 def index():
     db = get_db()
-    knihy = db.execute(
-        "SELECT id, nazev, autor, rok, dostupna FROM knihy ORDER BY nazev"
+    hry = db.execute(
+        """
+        SELECT h.id,
+               h.nazev,
+               h.zanr,
+               h.dostupna,
+               h.demo,
+               ROUND(AVG(hod.doporucuje) * 100, 1) AS prumerne_hodnoceni,
+               COUNT(hod.id) AS pocet_hodnoceni
+        FROM hra AS h
+        LEFT JOIN hodnoceni AS hod ON hod.hra_id = h.id
+        GROUP BY h.id, h.nazev, h.zanr, h.dostupna, h.demo
+        ORDER BY h.nazev
+        """
     ).fetchall()
     db.close()
-    return render_template("index.html", knihy=knihy)
+    return render_template("index.html", hry=hry)
 
 
-# ---------- Detail: READ jednoho záznamu podle id v URL ----------
-@app.route("/kniha/<int:kniha_id>")
-def kniha(kniha_id):
+@app.route("/hra/<int:hra_id>")
+def hra(hra_id):
     db = get_db()
-    kniha = db.execute(
-        "SELECT * FROM knihy WHERE id = ?", (kniha_id,)
+    hra = db.execute(
+        """
+        SELECT h.*,
+               ROUND(AVG(hod.doporucuje) * 100, 1) AS prumerne_hodnoceni,
+               COUNT(hod.id) AS pocet_hodnoceni
+        FROM hra AS h
+        LEFT JOIN hodnoceni AS hod ON hod.hra_id = h.id
+        WHERE h.id = ?
+        GROUP BY h.id
+        """,
+        (hra_id,),
     ).fetchone()
 
-    if kniha is None:
+    if hra is None:
         db.close()
-        abort(404)  # kniha s tímto id neexistuje
+        abort(404)
 
-    # JOIN: místo čísla ctenar_id chceme zobrazit jméno čtenáře
-    vypujcky = db.execute(
+    hodnoceni = db.execute(
         """
-        SELECT v.datum_vypujcky, c.jmeno, c.trida
-        FROM vypujcky AS v
-        JOIN ctenari AS c ON c.id = v.ctenar_id
-        WHERE v.kniha_id = ?
-        ORDER BY v.datum_vypujcky DESC
+        SELECT doporucuje, pocet_hodin, obsahuje_text
+        FROM hodnoceni
+        WHERE hra_id = ?
+        ORDER BY id
         """,
-        (kniha_id,),
+        (hra_id,),
     ).fetchall()
     db.close()
-    return render_template("kniha.html", kniha=kniha, vypujcky=vypujcky)
+    return render_template("hra.html", hra=hra, hodnoceni=hodnoceni)
 
 
-# ---------- Seznam s JOINem přes tři tabulky ----------
-@app.route("/vypujcky")
-def vypujcky():
+@app.route("/rating", methods=["GET", "POST"])
+def rating():
     db = get_db()
-    radky = db.execute(
-        """
-        SELECT v.datum_vypujcky, k.id AS kniha_id, k.nazev, c.jmeno, c.trida
-        FROM vypujcky AS v
-        JOIN knihy   AS k ON k.id = v.kniha_id
-        JOIN ctenari AS c ON c.id = v.ctenar_id
-        ORDER BY v.datum_vypujcky DESC
-        """
-    ).fetchall()
-    db.close()
-    return render_template("vypujcky.html", vypujcky=radky)
 
-@app.route("/ctenar")
-def ctenar():
-    db = get_db()
-    ctenari = db.execute(
-        """
-        SELECT c.jmeno, c.trida, COUNT(v.kniha_id) AS pocet_vypujcek
-        FROM ctenari AS c
-        LEFT JOIN vypujcky AS v ON c.id = v.ctenar_id
-        GROUP BY c.id, c.jmeno, c.trida
-        ORDER BY c.jmeno
-        """
+    if request.method == "POST":
+        hra_id_text = request.form.get("hra_id", "")
+        doporucuje = request.form.get("doporucuje")
+        pocet_hodin_text = request.form.get("pocet_hodin", "").strip()
+        obsahuje_text = 1 if request.form.get("obsahuje_text") == "1" else 0
+
+        try:
+            hra_id = int(hra_id_text)
+        except ValueError:
+            db.close()
+            abort(400)
+
+        exists = db.execute(
+            "SELECT 1 FROM hra WHERE id = ?", (hra_id,)
+        ).fetchone()
+        if exists is None:
+            db.close()
+            abort(404)
+
+        if doporucuje not in ("0", "1"):
+            db.close()
+            abort(400)
+
+        pocet_hodin = None
+        if pocet_hodin_text:
+            try:
+                pocet_hodin = int(pocet_hodin_text)
+            except ValueError:
+                db.close()
+                abort(400)
+
+            if pocet_hodin <= 0:
+                db.close()
+                abort(400)
+
+        db.execute(
+            """
+            INSERT INTO hodnoceni (hra_id, doporucuje, pocet_hodin, obsahuje_text)
+            VALUES (?, ?, ?, ?)
+            """,
+            (hra_id, int(doporucuje), pocet_hodin, obsahuje_text),
+        )
+        db.commit()
+        db.close()
+        return redirect(url_for("rating"))
+
+    hry = db.execute(
+        "SELECT id, nazev FROM hra ORDER BY nazev"
     ).fetchall()
     db.close()
-    return render_template("ctenar.html", ctenari=ctenari)
+    return render_template("rating.html", hry=hry)
+
 
 if __name__ == "__main__":
     app.run(debug=True)

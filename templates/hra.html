@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulek %}{{ hra['nazev'] }}{% endblock %}
+
+{% block obsah %}
+<h1>{{ hra['nazev'] }}</h1>
+
+<dl>
+    <dt>Žánr</dt><dd>{{ hra['zanr'] }}</dd>
+    <dt>Stav</dt><dd>{% if hra['dostupna'] %}dostupná{% else %}nedostupná{% endif %}</dd>
+    <dt>Demo</dt><dd>{% if hra['demo'] %}ano{% else %}ne{% endif %}</dd>
+    <dt>Průměrné hodnocení</dt>
+    <dd>{% if hra['pocet_hodnoceni'] %}{{ hra['prumerne_hodnoceni'] }} %{% else %}zatím bez hodnocení{% endif %}</dd>
+</dl>
+
+<h2>Hodnocení ({{ hra['pocet_hodnoceni'] }})</h2>
+{% if hodnoceni %}
+<table>
+    <tr><th>Doporučení</th><th>Počet hodin</th><th>Text</th></tr>
+    {% for hodnoceni in hodnoceni %}
+    <tr>
+        <td>{% if hodnoceni['doporucuje'] %}👍 doporučuje{% else %}👎 nedoporučuje{% endif %}</td>
+        <td>{{ hodnoceni['pocet_hodin'] if hodnoceni['pocet_hodin'] is not none else '—' }}</td>
+        <td>{% if hodnoceni['obsahuje_text'] %}ano{% else %}ne{% endif %}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Tato hra zatím nemá žádná hodnocení.</p>
+{% endif %}
+
+<p><a href="{{ url_for('index') }}">← zpět na seznam her</a></p>
+{% endblock %}

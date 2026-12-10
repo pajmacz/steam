@@ -1,3 +1,6 @@
+DROP TABLE IF EXISTS hodnoceni;
+DROP TABLE IF EXISTS hra;
+
 CREATE TABLE IF NOT EXISTS "hodnoceni" (
 	"id" INTEGER UNIQUE,
 	"hra_id" INTEGER,

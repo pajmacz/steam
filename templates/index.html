@@ -1,24 +1,32 @@
 {% extends "base.html" %}
 
+{% block titulek %}Seznam her{% endblock %}
+
 {% block obsah %}
-<h1>Knihy</h1>
+<h1>Hry</h1>
 
 <table>
     <tr>
         <th>Název</th>
-        <th>Autor</th>
-        <th>Rok</th>
+        <th>Žánr</th>
         <th>Stav</th>
+        <th>Průměrné hodnocení</th>
     </tr>
-    {% for kniha in knihy %}
+    {% for hra in hry %}
     <tr>
-        <td><a href="{{ url_for('kniha', kniha_id=kniha['id']) }}">{{ kniha['nazev'] }}</a></td>
-        <td>{{ kniha['autor'] }}</td>
-        <td>{{ kniha['rok'] }}</td>
-        <td>{% if kniha['dostupna'] %}✅ dostupná{% else %}⛔ půjčená{% endif %}</td>
+        <td><a href="{{ url_for('hra', hra_id=hra['id']) }}">{{ hra['nazev'] }}</a></td>
+        <td>{{ hra['zanr'] }}</td>
+        <td>{% if hra['dostupna'] %}✅ dostupná{% else %}⛔ nedostupná{% endif %}{% if hra['demo'] %} · demo{% endif %}</td>
+        <td>
+            {% if hra['pocet_hodnoceni'] %}
+                {{ hra['prumerne_hodnoceni'] }} % ({{ hra['pocet_hodnoceni'] }} hodnocení)
+            {% else %}
+                zatím bez hodnocení
+            {% endif %}
+        </td>
     </tr>
     {% endfor %}
 </table>
 
-<p>Celkem knih: {{ knihy | length }}</p>
+<p>Celkem her: {{ hry | length }}</p>
 {% endblock %}
