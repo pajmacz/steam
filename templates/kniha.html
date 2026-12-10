@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block titulek %}{{ kniha['nazev'] }}{% endblock %}
+
+{% block obsah %}
+<h1>{{ kniha['nazev'] }}</h1>
+
+<dl>
+    <dt>Autor</dt>        <dd>{{ kniha['autor'] }}</dd>
+    <dt>Rok vydání</dt>   <dd>{{ kniha['rok'] }}</dd>
+    <dt>Žánr</dt>         <dd>{{ kniha['zanr'] }}</dd>
+    <dt>Počet stran</dt>  <dd>{{ kniha['pocet_stran'] }}</dd>
+</dl>
+
+<h2>Historie výpůjček</h2>
+{% if vypujcky %}
+<table>
+    <tr><th>Datum</th><th>Čtenář</th><th>Třída</th></tr>
+    {% for v in vypujcky %}
+    <tr>
+        <td>{{ v['datum_vypujcky'] }}</td>
+        <td>{{ v['jmeno'] }}</td>
+        <td>{{ v['trida'] }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>Kniha zatím nebyla půjčena.</p>
+{% endif %}
+
+<p><a href="{{ url_for('index') }}">← zpět na seznam</a></p>
+{% endblock %}

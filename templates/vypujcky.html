@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block titulek %}Výpůjčky{% endblock %}
+
+{% block obsah %}
+<h1>Výpůjčky</h1>
+
+<table>
+    <tr><th>Datum</th><th>Kniha</th><th>Čtenář</th><th>Třída</th></tr>
+    {% for v in vypujcky %}
+    <tr>
+        <td>{{ v['datum_vypujcky'] }}</td>
+        <td><a href="{{ url_for('kniha', kniha_id=v['kniha_id']) }}">{{ v['nazev'] }}</a></td>
+        <td>{{ v['jmeno'] }}</td>
+        <td>{{ v['trida'] }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

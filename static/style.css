@@ -1,0 +1,51 @@
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    color: #20252b;
+    background: #f3f6f8;
+}
+
+header {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    padding: 0.8rem 2rem;
+    background: #176b87;
+    color: white;
+}
+
+header a {
+    color: white;
+    margin-right: 1rem;
+}
+
+main {
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 1.5rem 2rem;
+    background: white;
+    border-radius: 8px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid #dce3e8;
+    text-align: left;
+}
+
+th {
+    background: #f3f6f8;
+}
+
+dt {
+    font-weight: bold;
+}
+
+dd {
+    margin: 0 0 0.5rem 0;
+}

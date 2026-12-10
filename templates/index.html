@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block obsah %}
+<h1>Knihy</h1>
+
+<table>
+    <tr>
+        <th>Název</th>
+        <th>Autor</th>
+        <th>Rok</th>
+        <th>Stav</th>
+    </tr>
+    {% for kniha in knihy %}
+    <tr>
+        <td><a href="{{ url_for('kniha', kniha_id=kniha['id']) }}">{{ kniha['nazev'] }}</a></td>
+        <td>{{ kniha['autor'] }}</td>
+        <td>{{ kniha['rok'] }}</td>
+        <td>{% if kniha['dostupna'] %}✅ dostupná{% else %}⛔ půjčená{% endif %}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<p>Celkem knih: {{ knihy | length }}</p>
+{% endblock %}
